@@ -1,0 +1,582 @@
+
+--// BLACKSTONE FARM - COMPLETE ONE FILE
+--// LocalScript / StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local TweenService = game:GetService("TweenService")
+
+local player = Players.LocalPlayer
+local camera = workspace.CurrentCamera
+
+local RED = Color3.fromRGB(255,25,35)
+local BLACK = Color3.fromRGB(10,10,12)
+local DARK = Color3.fromRGB(23,23,27)
+local WHITE = Color3.fromRGB(245,245,245)
+
+local character, humanoid, root
+
+local function updateCharacter()
+    character = player.Character or player.CharacterAdded:Wait()
+    humanoid = character:WaitForChild("Humanoid")
+    root = character:WaitForChild("HumanoidRootPart")
+end
+
+updateCharacter()
+
+--// GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "BlackstoneFarm"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = player:WaitForChild("PlayerGui")
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.Size = UDim2.fromOffset(360,350)
+main.Position = UDim2.new(.5,-180,.5,-175)
+main.BackgroundColor3 = BLACK
+main.BorderSizePixel = 0
+main.ClipsDescendants = true
+main.Parent = gui
+
+Instance.new("UICorner",main).CornerRadius = UDim.new(0,12)
+
+local outline = Instance.new("UIStroke",main)
+outline.Color = RED
+outline.Thickness = 2
+
+task.spawn(function()
+    while gui.Parent do
+        TweenService:Create(outline,TweenInfo.new(.8),{
+            Transparency = .15,
+            Thickness = 3
+        }):Play()
+        task.wait(.8)
+        TweenService:Create(outline,TweenInfo.new(.8),{
+            Transparency = .5,
+            Thickness = 2
+        }):Play()
+        task.wait(.8)
+    end
+end)
+
+--// HEADER
+local title = Instance.new("TextLabel")
+title.Size = UDim2.new(1,0,0,34)
+title.BackgroundTransparency = 1
+title.Text = "BLACKSTONE FARM"
+title.TextColor3 = RED
+title.Font = Enum.Font.GothamBold
+title.TextSize = 16
+title.Parent = main
+
+--// CLOSE BUTTON - TOP MIDDLE
+local close = Instance.new("TextButton")
+close.Size = UDim2.fromOffset(28,25)
+close.Position = UDim2.new(.5,-14,0,35)
+close.BackgroundColor3 = Color3.fromRGB(65,12,17)
+close.Text = "X"
+close.TextColor3 = WHITE
+close.Font = Enum.Font.GothamBold
+close.TextSize = 14
+close.Parent = main
+Instance.new("UICorner",close).CornerRadius = UDim.new(0,6)
+
+--// REOPEN - TOP MIDDLE
+local reopen = Instance.new("TextButton")
+reopen.Size = UDim2.fromOffset(43,43)
+reopen.Position = UDim2.new(.5,-21,0,5)
+reopen.BackgroundColor3 = BLACK
+reopen.Text = "😈"
+reopen.TextSize = 25
+reopen.Visible = false
+reopen.Parent = gui
+Instance.new("UICorner",reopen).CornerRadius = UDim.new(1,0)
+
+local reopenStroke = Instance.new("UIStroke",reopen)
+reopenStroke.Color = RED
+reopenStroke.Thickness = 2
+
+close.Activated:Connect(function()
+    main.Visible = false
+    reopen.Visible = true
+end)
+
+reopen.Activated:Connect(function()
+    main.Visible = true
+    reopen.Visible = false
+end)
+
+--// TWO SIDE-BY-SIDE SECTIONS
+local content = Instance.new("Frame")
+content.Size = UDim2.new(1,-12,1,-83)
+content.Position = UDim2.fromOffset(6,64)
+content.BackgroundTransparency = 1
+content.Parent = main
+
+local function makeColumn(name,x)
+    local column = Instance.new("Frame")
+    column.Size = UDim2.new(.5,-4,1,0)
+    column.Position = UDim2.new(x,0,0,0)
+    column.BackgroundColor3 = Color3.fromRGB(15,15,18)
+    column.BorderSizePixel = 0
+    column.Parent = content
+
+    Instance.new("UICorner",column).CornerRadius = UDim.new(0,8)
+
+    local heading = Instance.new("TextLabel")
+    heading.Size = UDim2.new(1,-8,0,29)
+    heading.Position = UDim2.fromOffset(4,2)
+    heading.BackgroundTransparency = 1
+    heading.Text = name
+    heading.TextColor3 = RED
+    heading.Font = Enum.Font.GothamBold
+    heading.TextSize = 11
+    heading.Parent = column
+
+    local scroll = Instance.new("ScrollingFrame")
+    scroll.Size = UDim2.new(1,-8,1,-37)
+    scroll.Position = UDim2.fromOffset(4,32)
+    scroll.BackgroundTransparency = 1
+    scroll.BorderSizePixel = 0
+    scroll.ScrollBarThickness = 2
+    scroll.ScrollBarImageColor3 = RED
+    scroll.CanvasSize = UDim2.new(0,0,0,0)
+    scroll.Parent = column
+
+    local list = Instance.new("UIListLayout")
+    list.Padding = UDim.new(0,7)
+    list.SortOrder = Enum.SortOrder.LayoutOrder
+    list.Parent = scroll
+
+    list:GetPropertyChangedSignal("AbsoluteContentSize"):Connect(function()
+        scroll.CanvasSize = UDim2.new(
+            0,0,0,list.AbsoluteContentSize.Y+10
+        )
+    end)
+
+    return scroll
+end
+
+local mainColumn = makeColumn("MAIN",0)
+local tpsColumn = makeColumn("BLACKSTONE TPS",.5)
+
+--// BUTTON CREATOR
+local function makeButton(parent,text,callback)
+    local button = Instance.new("TextButton")
+    button.Size = UDim2.new(1,-5,0,38)
+    button.BackgroundColor3 = DARK
+    button.Text = text
+    button.TextColor3 = WHITE
+    button.Font = Enum.Font.GothamBold
+    button.TextSize = 11
+    button.AutoButtonColor = true
+    button.Parent = parent
+
+    Instance.new("UICorner",button).CornerRadius = UDim.new(0,7)
+
+    local stroke = Instance.new("UIStroke",button)
+    stroke.Color = RED
+    stroke.Transparency = .55
+    stroke.Thickness = 1
+
+    button.Activated:Connect(callback)
+
+    return button
+end
+
+--// TOGGLE CREATOR
+local function makeToggle(parent,name,callback)
+    local enabled = false
+
+    local button = makeButton(
+        parent,
+        name.." : OFF",
+        function()
+            enabled = not enabled
+
+            button.Text = name..(enabled and " : ON" or " : OFF")
+            button.TextColor3 = enabled and RED or WHITE
+
+            local success,err = pcall(function()
+                callback(enabled)
+            end)
+
+            if not success then
+                warn("Blackstone Farm:",err)
+            end
+        end
+    )
+
+    return button
+end
+
+--// NOCLIP
+local noclip = false
+local oldCollisions = {}
+
+makeToggle(mainColumn,"NOCLIP",function(state)
+    noclip = state
+
+    if not state then
+        for part,value in pairs(oldCollisions) do
+            if part and part.Parent then
+                part.CanCollide = value
+            end
+        end
+
+        table.clear(oldCollisions)
+    end
+end)
+
+RunService.Stepped:Connect(function()
+    if noclip and character then
+        for _,part in ipairs(character:GetDescendants()) do
+            if part:IsA("BasePart") then
+                if oldCollisions[part] == nil then
+                    oldCollisions[part] = part.CanCollide
+                end
+
+                part.CanCollide = false
+            end
+        end
+    end
+end)
+
+--// SPEED
+local speedEnabled = false
+local oldSpeed = 16
+
+makeToggle(mainColumn,"SPEED 50",function(state)
+    if not humanoid then updateCharacter() end
+    if not humanoid then return end
+
+    if state then
+        oldSpeed = humanoid.WalkSpeed
+        humanoid.WalkSpeed = 50
+        speedEnabled = true
+    else
+        humanoid.WalkSpeed = oldSpeed
+        speedEnabled = false
+    end
+end)
+
+--// CAMERA DIRECTION FLY
+local flying = false
+local flyVelocity
+local flyGyro
+
+local function stopFly()
+    flying = false
+
+    if flyVelocity then
+        flyVelocity:Destroy()
+        flyVelocity = nil
+    end
+
+    if flyGyro then
+        flyGyro:Destroy()
+        flyGyro = nil
+    end
+
+    if humanoid then
+        humanoid.AutoRotate = true
+        humanoid.PlatformStand = false
+    end
+end
+
+makeToggle(mainColumn,"FLY",function(state)
+    if not state then
+        stopFly()
+        return
+    end
+
+    if not character or not character.Parent then
+        updateCharacter()
+    end
+
+    if not root or not humanoid then return end
+
+    flying = true
+    humanoid.AutoRotate = false
+    humanoid.PlatformStand = false
+
+    flyVelocity = Instance.new("BodyVelocity")
+    flyVelocity.MaxForce = Vector3.new(1e6,1e6,1e6)
+    flyVelocity.P = 15000
+    flyVelocity.Velocity = Vector3.zero
+    flyVelocity.Parent = root
+
+    flyGyro = Instance.new("BodyGyro")
+    flyGyro.MaxTorque = Vector3.new(1e6,1e6,1e6)
+    flyGyro.P = 10000
+    flyGyro.CFrame = root.CFrame
+    flyGyro.Parent = root
+end)
+
+RunService.RenderStepped:Connect(function()
+    if not flying or not root or not humanoid
+    or not flyVelocity or not flyGyro then
+        return
+    end
+
+    camera = workspace.CurrentCamera
+
+    local look = camera.CFrame.LookVector
+    local right = camera.CFrame.RightVector
+    local move = humanoid.MoveDirection
+
+    local flatLook = Vector3.new(look.X,0,look.Z)
+    local flatRight = Vector3.new(right.X,0,right.Z)
+
+    if flatLook.Magnitude > .001 then
+        flatLook = flatLook.Unit
+    end
+
+    if flatRight.Magnitude > .001 then
+        flatRight = flatRight.Unit
+    end
+
+    local forward = move:Dot(flatLook)
+    local sideways = move:Dot(flatRight)
+
+    flyVelocity.Velocity =
+        look * forward * 55
+        + flatRight * sideways * 55
+
+    if flatLook.Magnitude > .001 then
+        flyGyro.CFrame = CFrame.lookAt(
+            root.Position,
+            root.Position + flatLook
+        )
+    end
+end)
+
+--// ESP
+local espEnabled = false
+local espObjects = {}
+
+local function removeESP(plr)
+    local data = espObjects[plr]
+
+    if data then
+        if data.highlight then data.highlight:Destroy() end
+        if data.gui then data.gui:Destroy() end
+        espObjects[plr] = nil
+    end
+end
+
+local function addESP(plr)
+    if plr == player or espObjects[plr] then return end
+
+    local target = plr.Character
+    if not target then return end
+
+    local highlight = Instance.new("Highlight")
+    highlight.Name = "BlackstoneESP"
+    highlight.FillColor = RED
+    highlight.OutlineColor = WHITE
+    highlight.FillTransparency = .65
+    highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+    highlight.Adornee = target
+    highlight.Parent = gui
+
+    local billboard = Instance.new("BillboardGui")
+    billboard.Size = UDim2.fromOffset(130,25)
+    billboard.StudsOffset = Vector3.new(0,3,0)
+    billboard.AlwaysOnTop = true
+    billboard.Parent = gui
+
+    local label = Instance.new("TextLabel")
+    label.Size = UDim2.fromScale(1,1)
+    label.BackgroundTransparency = 1
+    label.Text = plr.DisplayName
+    label.TextColor3 = RED
+    label.TextStrokeTransparency = 0
+    label.Font = Enum.Font.GothamBold
+    label.TextSize = 12
+    label.Parent = billboard
+
+    espObjects[plr] = {
+        highlight = highlight,
+        gui = billboard,
+        label = label
+    }
+
+    local targetRoot = target:FindFirstChild("HumanoidRootPart")
+    if targetRoot then
+        billboard.Adornee = targetRoot
+    end
+end
+
+local function refreshESP()
+    for plr,data in pairs(espObjects) do
+        local target = plr.Character
+        local targetRoot = target and target:FindFirstChild("HumanoidRootPart")
+
+        if target and targetRoot then
+            data.highlight.Adornee = target
+            data.gui.Adornee = targetRoot
+            data.label.Text = plr.DisplayName
+        else
+            data.highlight.Adornee = nil
+            data.gui.Adornee = nil
+        end
+    end
+end
+
+makeToggle(mainColumn,"ESP",function(state)
+    espEnabled = state
+
+    if state then
+        for _,plr in ipairs(Players:GetPlayers()) do
+            addESP(plr)
+        end
+    else
+        for plr in pairs(espObjects) do
+            removeESP(plr)
+        end
+    end
+end)
+
+Players.PlayerAdded:Connect(function(plr)
+    plr.CharacterAdded:Connect(function()
+        task.wait(1)
+        if espEnabled then
+            removeESP(plr)
+            addESP(plr)
+        end
+    end)
+
+    if espEnabled then
+        addESP(plr)
+    end
+end)
+
+Players.PlayerRemoving:Connect(removeESP)
+
+RunService.RenderStepped:Connect(function()
+    if espEnabled then
+        refreshESP()
+    end
+end)
+
+--// ONETAP PROXIMITY PROMPT
+local onetapEnabled = false
+local promptOriginals = {}
+
+local function registerPrompt(instance)
+    if not instance:IsA("ProximityPrompt") then return end
+
+    if promptOriginals[instance] == nil then
+        promptOriginals[instance] = instance.HoldDuration
+    end
+
+    if onetapEnabled then
+        instance.HoldDuration = 0
+    end
+end
+
+for _,instance in ipairs(workspace:GetDescendants()) do
+    registerPrompt(instance)
+end
+
+workspace.DescendantAdded:Connect(registerPrompt)
+
+workspace.DescendantRemoving:Connect(function(instance)
+    if instance:IsA("ProximityPrompt") then
+        promptOriginals[instance] = nil
+    end
+end)
+
+makeToggle(mainColumn,"ONETAP",function(state)
+    onetapEnabled = state
+
+    for prompt,duration in pairs(promptOriginals) do
+        if prompt and prompt.Parent then
+            prompt.HoldDuration = state and 0 or duration
+        else
+            promptOriginals[prompt] = nil
+        end
+    end
+end)
+
+--// BLACKSTONE TELEPORTS
+local function teleport(position)
+    if not character or not character.Parent then
+        updateCharacter()
+    end
+
+    if character then
+        character:PivotTo(CFrame.new(position))
+    end
+end
+
+local function addTeleport(name,position)
+    makeButton(tpsColumn,name.."  →  GO",function()
+        teleport(position)
+    end)
+end
+
+addTeleport(
+    "POLICE ROOM",
+    Vector3.new(-145.57505798339844,27.449995040893555,-56.96239471435547)
+)
+
+addTeleport(
+    "BUZZ GATE",
+    Vector3.new(95.88257598876953,29.969995498657227,-136.9434814453125)
+)
+
+addTeleport(
+    "TRAIN",
+    Vector3.new(53.23271942138672,41.676856994628906,-199.22665405273438)
+)
+
+addTeleport(
+    "SHOP",
+    Vector3.new(-37.04109573364258,27.449995040893555,-118.5861053466797)
+)
+
+addTeleport(
+    "RETURN HOME",
+    Vector3.new(-1.418143391609192,27.450000762939453,-50.47855758666992)
+)
+
+--// FOOTER
+local footer = Instance.new("TextLabel")
+footer.Size = UDim2.new(1,0,0,13)
+footer.Position = UDim2.new(0,0,1,-14)
+footer.BackgroundTransparency = 1
+footer.Text = "made by: mrtestingman23"
+footer.TextColor3 = Color3.fromRGB(130,130,130)
+footer.Font = Enum.Font.Gotham
+footer.TextSize = 8
+footer.Parent = main
+
+--// RESPAWN
+player.CharacterAdded:Connect(function()
+    task.wait(.5)
+    updateCharacter()
+
+    if flying then
+        stopFly()
+    end
+
+    if speedEnabled and humanoid then
+        humanoid.WalkSpeed = 50
+    end
+
+    if espEnabled then
+        for _,plr in ipairs(Players:GetPlayers()) do
+            if plr ~= player then
+                removeESP(plr)
+                addESP(plr)
+            end
+        end
+    end
+end)
+
+print("BLACKSTONE FARM GUI loaded!")
