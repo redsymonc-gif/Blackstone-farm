@@ -1,0 +1,789 @@
+
+-- GATEKEEPED V5
+-- LocalScript inside StarterPlayer > StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local UIS = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- CLEAN OLD GUI
+local old = playerGui:FindFirstChild("Gatekeeped")
+if old then old:Destroy() end
+
+-- COLORS
+local BLACK = Color3.fromRGB(5, 5, 5)
+local PANEL = Color3.fromRGB(9, 9, 9)
+local TEXT = Color3.fromRGB(195, 195, 195)
+local MUTED = Color3.fromRGB(135, 135, 135)
+local BORDER = Color3.fromRGB(85, 85, 85)
+local GREEN = Color3.fromRGB(70, 190, 105)
+local DARK_GREEN = Color3.fromRGB(15, 38, 22)
+
+-- GUI
+local gui = Instance.new("ScreenGui")
+gui.Name = "Gatekeeped"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.DisplayOrder = 100
+gui.Parent = playerGui
+
+local main = Instance.new("Frame")
+main.Name = "Window"
+main.AnchorPoint = Vector2.new(0.5, 0.5)
+main.Position = UDim2.fromScale(0.5, 0.5)
+main.Size = UDim2.fromOffset(390, 510)
+main.BackgroundColor3 = BLACK
+main.BorderSizePixel = 0
+main.Parent = gui
+
+local scale = Instance.new("UIScale")
+scale.Parent = main
+
+local function updateScale()
+	local camera = Workspace.CurrentCamera
+	if not camera then return end
+
+	local viewport = camera.ViewportSize
+	scale.Scale = math.min(1, viewport.X / 430, viewport.Y / 550)
+end
+
+updateScale()
+
+if Workspace.CurrentCamera then
+	Workspace.CurrentCamera:GetPropertyChangedSignal("ViewportSize"):Connect(updateScale)
+end
+
+local function outline(object, color, thickness)
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = color or BORDER
+	stroke.Thickness = thickness or 1
+	stroke.Parent = object
+	return stroke
+end
+
+local function round(object, radius)
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, radius or 6)
+	corner.Parent = object
+end
+
+round(main, 8)
+outline(main, BORDER, 1.5)
+
+-- HEADER
+local header = Instance.new("Frame")
+header.Size = UDim2.new(1, 0, 0, 48)
+header.BackgroundTransparency = 1
+header.Parent = main
+
+local title = Instance.new("TextLabel")
+title.Position = UDim2.fromOffset(12, 0)
+title.Size = UDim2.new(0, 160, 1, 0)
+title.BackgroundTransparency = 1
+title.Text = "Gatekeeped"
+title.TextColor3 = TEXT
+title.TextSize = 20
+title.Font = Enum.Font.Code
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = header
+
+local refresh = Instance.new("TextButton")
+refresh.AnchorPoint = Vector2.new(0.5, 0.5)
+refresh.Position = UDim2.new(0.5, 0, 0.5, 0)
+refresh.Size = UDim2.fromOffset(34, 34)
+refresh.BackgroundColor3 = PANEL
+refresh.Text = "👮"
+refresh.TextColor3 = TEXT
+refresh.TextSize = 22
+refresh.Font = Enum.Font.Gotham
+refresh.Parent = header
+round(refresh, 20)
+outline(refresh)
+
+local close = Instance.new("TextButton")
+close.AnchorPoint = Vector2.new(1, 0.5)
+close.Position = UDim2.new(1, -9, 0.5, 0)
+close.Size = UDim2.fromOffset(30, 30)
+close.BackgroundColor3 = PANEL
+close.Text = "×"
+close.TextColor3 = TEXT
+close.TextSize = 23
+close.Font = Enum.Font.Gotham
+close.Parent = header
+round(close, 5)
+outline(close)
+
+local divider = Instance.new("Frame")
+divider.Position = UDim2.new(0, 0, 0, 48)
+divider.Size = UDim2.new(1, 0, 0, 1)
+divider.BackgroundColor3 = BORDER
+divider.BorderSizePixel = 0
+divider.Parent = main
+
+-- SECTION BUILDER
+local function makeSection(name, y, height)
+	local section = Instance.new("Frame")
+	section.Position = UDim2.fromOffset(10, y)
+	section.Size = UDim2.new(1, -20, 0, height)
+	section.BackgroundColor3 = PANEL
+	section.Parent = main
+	round(section, 6)
+	outline(section)
+
+	local heading = Instance.new("TextLabel")
+	heading.Position = UDim2.fromOffset(9, 3)
+	heading.Size = UDim2.new(1, -18, 0, 24)
+	heading.BackgroundTransparency = 1
+	heading.Text = name
+	heading.TextColor3 = TEXT
+	heading.TextSize = 15
+	heading.Font = Enum.Font.Code
+	heading.TextXAlignment = Enum.TextXAlignment.Left
+	heading.Parent = section
+
+	return section
+end
+
+local mainSection = makeSection("Main", 59, 218)
+local teleportSection = makeSection("Teleports", 287, 178)
+
+-- BUTTON BUILDER
+local function makeButton(parent, name, x, y, width, height)
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Position = UDim2.new(x, 0, 0, y)
+	button.Size = UDim2.new(width, 0, 0, height)
+	button.BackgroundColor3 = BLACK
+	button.Text = name
+	button.TextColor3 = TEXT
+	button.TextSize = 13
+	button.Font = Enum.Font.Code
+	button.AutoButtonColor = false
+	button.Parent = parent
+	round(button, 5)
+
+	local stroke = outline(button)
+
+	return {
+		button = button,
+		stroke = stroke,
+		enabled = false
+	}
+end
+
+local function makeToggle(parent, name, x, y, width, height, callback)
+	local item = makeButton(parent, name, x, y, width, height)
+
+	item.button.Activated:Connect(function()
+		item.enabled = not item.enabled
+
+		if item.enabled then
+			item.button.BackgroundColor3 = DARK_GREEN
+			item.stroke.Color = GREEN
+		else
+			item.button.BackgroundColor3 = BLACK
+			item.stroke.Color = BORDER
+		end
+
+		local success, err = pcall(callback, item.enabled)
+		if not success then
+			warn("[Gatekeeped] " .. name .. ": " .. tostring(err))
+		end
+	end)
+
+	return item
+end
+
+-- CHARACTER HELPERS
+local function getCharacter()
+	return player.Character
+end
+
+local function getHumanoid()
+	local character = getCharacter()
+	return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+local function getRoot()
+	local character = getCharacter()
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+-- NOCLIP
+local noclipOriginal = {}
+local noclipConnection
+
+local noclip = makeToggle(
+	mainSection, "Noclip", 0.025, 32, 0.46, 32,
+	function(enabled)
+		if noclipConnection then
+			noclipConnection:Disconnect()
+			noclipConnection = nil
+		end
+
+		if not enabled then
+			for part, original in pairs(noclipOriginal) do
+				if part.Parent then
+					part.CanCollide = original
+				end
+			end
+			table.clear(noclipOriginal)
+			return
+		end
+
+		noclipConnection = RunService.Stepped:Connect(function()
+			local character = getCharacter()
+			if not character then return end
+
+			for _, part in ipairs(character:GetDescendants()) do
+				if part:IsA("BasePart") then
+					if noclipOriginal[part] == nil then
+						noclipOriginal[part] = part.CanCollide
+					end
+					part.CanCollide = false
+				end
+			end
+		end)
+	end
+)
+
+-- SPEED
+local oldSpeed = 16
+
+local speed = makeToggle(
+	mainSection, "Speed 67", 0.515, 32, 0.46, 32,
+	function(enabled)
+		local humanoid = getHumanoid()
+		if not humanoid then return end
+
+		if enabled then
+			oldSpeed = humanoid.WalkSpeed
+			humanoid.WalkSpeed = 67
+		else
+			humanoid.WalkSpeed = oldSpeed
+		end
+	end
+)
+
+-- MOBILE FLY
+local flyConnection
+local flyVelocity
+local flyAttachment
+local flyOrientation
+local previousAutoRotate = true
+local FLY_SPEED = 55
+
+local function stopFly()
+	if flyConnection then
+		flyConnection:Disconnect()
+		flyConnection = nil
+	end
+
+	if flyVelocity then
+		flyVelocity:Destroy()
+		flyVelocity = nil
+	end
+
+	if flyOrientation then
+		flyOrientation:Destroy()
+		flyOrientation = nil
+	end
+
+	if flyAttachment then
+		flyAttachment:Destroy()
+		flyAttachment = nil
+	end
+
+	local humanoid = getHumanoid()
+	if humanoid then
+		humanoid.AutoRotate = previousAutoRotate
+		humanoid:ChangeState(Enum.HumanoidStateType.GettingUp)
+	end
+end
+
+local function startFly()
+	stopFly()
+
+	local humanoid = getHumanoid()
+	local root = getRoot()
+	if not humanoid or not root then return end
+
+	previousAutoRotate = humanoid.AutoRotate
+	humanoid.AutoRotate = false
+	humanoid:ChangeState(Enum.HumanoidStateType.Freefall)
+
+	flyAttachment = Instance.new("Attachment")
+	flyAttachment.Name = "GatekeepedFlyAttachment"
+	flyAttachment.Parent = root
+
+	flyVelocity = Instance.new("LinearVelocity")
+	flyVelocity.Name = "GatekeepedFlyVelocity"
+	flyVelocity.Attachment0 = flyAttachment
+	flyVelocity.RelativeTo = Enum.ActuatorRelativeTo.World
+	flyVelocity.VelocityConstraintMode = Enum.VelocityConstraintMode.Vector
+	flyVelocity.MaxForce = 1000000
+	flyVelocity.VectorVelocity = Vector3.zero
+	flyVelocity.Parent = root
+
+	flyOrientation = Instance.new("AlignOrientation")
+	flyOrientation.Name = "GatekeepedFlyOrientation"
+	flyOrientation.Mode = Enum.OrientationAlignmentMode.OneAttachment
+	flyOrientation.Attachment0 = flyAttachment
+	flyOrientation.MaxTorque = 1000000
+	flyOrientation.Responsiveness = 12
+	flyOrientation.Parent = root
+
+	flyConnection = RunService.RenderStepped:Connect(function()
+		if not root.Parent or not humanoid.Parent then
+			stopFly()
+			return
+		end
+
+		local camera = Workspace.CurrentCamera
+		if not camera then return end
+
+		local move = humanoid.MoveDirection
+		local direction = Vector3.zero
+
+		if move.Magnitude > 0.05 then
+			direction = Vector3.new(
+				move.X,
+				camera.CFrame.LookVector.Y,
+				move.Z
+			)
+
+			if direction.Magnitude > 0 then
+				direction = direction.Unit
+			end
+		end
+
+		flyVelocity.VectorVelocity = direction * FLY_SPEED
+
+		local look = camera.CFrame.LookVector
+		local flatLook = Vector3.new(look.X, 0, look.Z)
+
+		if flatLook.Magnitude > 0.01 then
+			flyOrientation.CFrame = CFrame.lookAt(
+				Vector3.zero,
+				flatLook.Unit
+			)
+		end
+	end)
+end
+
+local fly = makeToggle(
+	mainSection, "Fly", 0.025, 73, 0.46, 32,
+	function(enabled)
+		if enabled then
+			startFly()
+		else
+			stopFly()
+		end
+	end
+)
+
+-- INFINITE JUMP
+local jumpConnection
+
+local infJump = makeToggle(
+	mainSection, "InfJump", 0.515, 73, 0.46, 32,
+	function(enabled)
+		if jumpConnection then
+			jumpConnection:Disconnect()
+			jumpConnection = nil
+		end
+
+		if enabled then
+			jumpConnection = UIS.JumpRequest:Connect(function()
+				local humanoid = getHumanoid()
+				if humanoid then
+					humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+				end
+			end)
+		end
+	end
+)
+
+-- ESP PLAYERS
+local playerHighlights = {}
+local playerESPConnection
+
+local function clearPlayerESP()
+	if playerESPConnection then
+		playerESPConnection:Disconnect()
+		playerESPConnection = nil
+	end
+
+	for _, highlight in pairs(playerHighlights) do
+		highlight:Destroy()
+	end
+
+	table.clear(playerHighlights)
+end
+
+local function updatePlayerESP()
+	for _, target in ipairs(Players:GetPlayers()) do
+		if target ~= player then
+			local character = target.Character
+
+			if character then
+				if not playerHighlights[target] then
+					local highlight = Instance.new("Highlight")
+					highlight.Name = "GatekeepedPlayerESP"
+					highlight.Adornee = character
+					highlight.FillColor = TEXT
+					highlight.OutlineColor = TEXT
+					highlight.FillTransparency = 0.85
+					highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+					highlight.Parent = Workspace
+
+					playerHighlights[target] = highlight
+				else
+					playerHighlights[target].Adornee = character
+				end
+			elseif playerHighlights[target] then
+				playerHighlights[target]:Destroy()
+				playerHighlights[target] = nil
+			end
+		end
+	end
+
+	for target, highlight in pairs(playerHighlights) do
+		if target.Parent ~= Players then
+			highlight:Destroy()
+			playerHighlights[target] = nil
+		end
+	end
+end
+
+local espPlayers = makeToggle(
+	mainSection, "ESP Players", 0.025, 114, 0.95, 30,
+	function(enabled)
+		if enabled then
+			updatePlayerESP()
+			playerESPConnection = RunService.Heartbeat:Connect(updatePlayerESP)
+		else
+			clearPlayerESP()
+		end
+	end
+)
+
+-- ESP CASH WITH FLOATING LABEL
+local cashVisuals = {}
+local cashConnection
+local cashScanTimer = 0
+
+local function findCashTarget(prompt)
+	local current = prompt.Parent
+	local nearestPart
+	local nearestModel
+
+	while current and current ~= Workspace do
+		if not nearestPart and current:IsA("BasePart") then
+			nearestPart = current
+		end
+
+		if not nearestModel and current:IsA("Model") then
+			nearestModel = current
+		end
+
+		current = current.Parent
+	end
+
+	return nearestPart or nearestModel
+end
+
+local function getBillboardAdornee(target)
+	if target:IsA("BasePart") then
+		return target
+	end
+
+	if target:IsA("Model") then
+		return target.PrimaryPart or target:FindFirstChildWhichIsA("BasePart", true)
+	end
+
+	return nil
+end
+
+local function createCashVisual(target)
+	local highlight = Instance.new("Highlight")
+	highlight.Name = "GatekeepedCashESP"
+	highlight.Adornee = target
+	highlight.FillColor = GREEN
+	highlight.OutlineColor = GREEN
+	highlight.FillTransparency = 0.65
+	highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+	highlight.Parent = Workspace
+
+	local billboard = Instance.new("BillboardGui")
+	billboard.Name = "GatekeepedCashLabel"
+	billboard.Adornee = getBillboardAdornee(target)
+	billboard.Size = UDim2.fromOffset(100, 30)
+	billboard.StudsOffset = Vector3.new(0, 3, 0)
+	billboard.AlwaysOnTop = true
+	billboard.MaxDistance = 250
+	billboard.Parent = gui
+
+	local label = Instance.new("TextLabel")
+	label.Name = "CashText"
+	label.Size = UDim2.fromScale(1, 1)
+	label.BackgroundColor3 = BLACK
+	label.BackgroundTransparency = 0.15
+	label.BorderSizePixel = 0
+	label.Text = "Cash"
+	label.TextColor3 = GREEN
+	label.TextSize = 17
+	label.Font = Enum.Font.GothamBold
+	label.TextStrokeTransparency = 0.65
+	label.Parent = billboard
+
+	round(label, 5)
+	outline(label, GREEN, 1.5)
+
+	return {
+		highlight = highlight,
+		billboard = billboard
+	}
+end
+
+local function clearCashESP()
+	if cashConnection then
+		cashConnection:Disconnect()
+		cashConnection = nil
+	end
+
+	for target, visual in pairs(cashVisuals) do
+		visual.highlight:Destroy()
+		visual.billboard:Destroy()
+		cashVisuals[target] = nil
+	end
+end
+
+local function updateCashESP()
+	local found = {}
+
+	for _, object in ipairs(Workspace:GetDescendants()) do
+		if object:IsA("ProximityPrompt")
+			and object.Name == "StealCash"
+			and object.Enabled then
+
+			local target = findCashTarget(object)
+
+			if target then
+				found[target] = true
+
+				if not cashVisuals[target] then
+					cashVisuals[target] = createCashVisual(target)
+				end
+			end
+		end
+	end
+
+	for target, visual in pairs(cashVisuals) do
+		if not found[target] or not target.Parent then
+			visual.highlight:Destroy()
+			visual.billboard:Destroy()
+			cashVisuals[target] = nil
+		end
+	end
+end
+
+local espCash = makeToggle(
+	mainSection, "ESP Cash", 0.025, 148, 0.95, 28,
+	function(enabled)
+		if enabled then
+			updateCashESP()
+
+			cashScanTimer = 0
+			cashConnection = RunService.Heartbeat:Connect(function(dt)
+				cashScanTimer += dt
+
+				if cashScanTimer >= 0.75 then
+					cashScanTimer = 0
+					updateCashESP()
+				end
+			end)
+		else
+			clearCashESP()
+		end
+	end
+)
+
+-- ONETAP
+-- Only changes prompts in this game's client.
+-- For a proper published-game feature, validate interactions on the server.
+local oneTapOriginal = {}
+local oneTapConnection
+local oneTapScanTimer = 0
+
+local function updateOneTap()
+	for _, object in ipairs(Workspace:GetDescendants()) do
+		if object:IsA("ProximityPrompt") then
+			if oneTapOriginal[object] == nil then
+				oneTapOriginal[object] = object.HoldDuration
+			end
+
+			object.HoldDuration = 0
+		end
+	end
+end
+
+local function stopOneTap()
+	if oneTapConnection then
+		oneTapConnection:Disconnect()
+		oneTapConnection = nil
+	end
+
+	for prompt, originalDuration in pairs(oneTapOriginal) do
+		if prompt.Parent then
+			prompt.HoldDuration = originalDuration
+		end
+
+		oneTapOriginal[prompt] = nil
+	end
+end
+
+local oneTap = makeToggle(
+	mainSection, "OneTap", 0.025, 180, 0.95, 28,
+	function(enabled)
+		if enabled then
+			updateOneTap()
+
+			oneTapScanTimer = 0
+			oneTapConnection = RunService.Heartbeat:Connect(function(dt)
+				oneTapScanTimer += dt
+
+				if oneTapScanTimer >= 0.5 then
+					oneTapScanTimer = 0
+					updateOneTap()
+				end
+			end)
+		else
+			stopOneTap()
+		end
+	end
+)
+
+-- TELEPORTS
+local locations = {
+	["Police Room"] = Vector3.new(-145.57505798339844, 27.449995040893555, -56.96239471435547),
+	["Return Home"] = Vector3.new(-1.418143391609192, 27.45000076293945, -50.47855758666992),
+	["Buzz Gate"] = Vector3.new(95.88257598876953, 29.969995498657227, -136.9434814453125),
+	["Train"] = Vector3.new(53.23271942138672, 41.676856994628906, -199.22665405273438),
+	["Shop"] = Vector3.new(-37.04109573364258, 27.449995040893555, -118.58610534667969)
+}
+
+local function teleportTo(position)
+	local character = getCharacter()
+	if character then
+		character:PivotTo(CFrame.new(position))
+	end
+end
+
+local teleportNames = {
+	"Police Room",
+	"Return Home",
+	"Buzz Gate",
+	"Train",
+	"Shop",
+	"Spawn"
+}
+
+for index, name in ipairs(teleportNames) do
+	local row = math.floor((index - 1) / 2)
+	local column = (index - 1) % 2
+	local x = column == 0 and 0.025 or 0.515
+	local y = 32 + row * 42
+
+	local item = makeButton(
+		teleportSection,
+		name,
+		x,
+		y,
+		0.46,
+		32
+	)
+
+	item.button.Activated:Connect(function()
+		if locations[name] then
+			teleportTo(locations[name])
+		elseif name == "Spawn" then
+			local spawn = Workspace:FindFirstChildWhichIsA("SpawnLocation", true)
+
+			if spawn then
+				teleportTo(spawn.Position + Vector3.new(0, 4, 0))
+			else
+				warn("[Gatekeeped] No SpawnLocation found.")
+			end
+		end
+	end)
+end
+
+-- FOOTER
+local footer = Instance.new("TextLabel")
+footer.Position = UDim2.fromOffset(12, 488)
+footer.Size = UDim2.new(1, -24, 0, 15)
+footer.BackgroundTransparency = 1
+footer.Text = "made by: mrtestingman23"
+footer.TextColor3 = MUTED
+footer.TextSize = 10
+footer.Font = Enum.Font.Code
+footer.TextXAlignment = Enum.TextXAlignment.Left
+footer.Parent = main
+
+-- CLOSE / REOPEN
+local reopen = Instance.new("TextButton")
+reopen.Name = "Reopen"
+reopen.AnchorPoint = Vector2.new(0.5, 0)
+reopen.Position = UDim2.new(0.5, 0, 0, 8)
+reopen.Size = UDim2.fromOffset(38, 38)
+reopen.BackgroundColor3 = BLACK
+reopen.Text = "👮"
+reopen.TextColor3 = TEXT
+reopen.TextSize = 23
+reopen.Font = Enum.Font.Gotham
+reopen.Visible = false
+reopen.Parent = gui
+round(reopen, 20)
+outline(reopen)
+
+close.Activated:Connect(function()
+	main.Visible = false
+	reopen.Visible = true
+end)
+
+reopen.Activated:Connect(function()
+	main.Visible = true
+	reopen.Visible = false
+end)
+
+refresh.Activated:Connect(function()
+	main.Visible = true
+end)
+
+-- CHARACTER RESPAWN
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+
+	if noclip.enabled then
+		noclipOriginal = {}
+	end
+
+	if speed.enabled then
+		local humanoid = getHumanoid()
+		if humanoid then
+			oldSpeed = humanoid.WalkSpeed
+			humanoid.WalkSpeed = 67
+		end
+	end
+
+	if fly.enabled then
+		startFly()
+	end
+end)
+
+print("[Gatekeeped V5] GUI loaded.")
