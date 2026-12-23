@@ -1,0 +1,738 @@
+
+-- GATEKEEPED
+-- Place this LocalScript in StarterPlayer > StarterPlayerScripts
+
+local Players = game:GetService("Players")
+local UserInputService = game:GetService("UserInputService")
+local RunService = game:GetService("RunService")
+local Workspace = game:GetService("Workspace")
+
+local player = Players.LocalPlayer
+local playerGui = player:WaitForChild("PlayerGui")
+
+-- Remove an older copy
+local oldGui = playerGui:FindFirstChild("Gatekeeped")
+if oldGui then
+	oldGui:Destroy()
+end
+
+-- TELEPORT LOCATIONS
+local locations = {
+	["Police Room"] = Vector3.new(-145.57505798339844, 27.449995040893555, -56.96239471435547),
+	["Return Home"] = Vector3.new(-1.418143391609192, 27.450000762939453, -50.47855758666992),
+	["Buzz Gate"] = Vector3.new(95.88257598876953, 29.969995498657227, -136.9434814453125),
+	["Train"] = Vector3.new(53.23271942138672, 41.676856994628906, -199.22665405273438),
+	["Shop"] = Vector3.new(-37.04109573364258, 27.449995040893555, -118.5861053466797)
+}
+
+-- COLORS
+local BLACK = Color3.fromRGB(0, 0, 0)
+local WHITE = Color3.fromRGB(245, 245, 245)
+local GREEN = Color3.fromRGB(50, 220, 100)
+local DARK_GREEN = Color3.fromRGB(15, 55, 25)
+
+-- GUI CREATION
+local gui = Instance.new("ScreenGui")
+gui.Name = "Gatekeeped"
+gui.ResetOnSpawn = false
+gui.IgnoreGuiInset = true
+gui.Parent = playerGui
+
+local main = Instance.new("Frame")
+main.Name = "Main"
+main.AnchorPoint = Vector2.new(0.5, 0.5)
+main.Position = UDim2.fromScale(0.5, 0.5)
+main.Size = UDim2.fromScale(0.92, 0.87)
+main.BackgroundColor3 = BLACK
+main.BorderSizePixel = 0
+main.Parent = gui
+
+local sizeLimit = Instance.new("UISizeConstraint")
+sizeLimit.MinSize = Vector2.new(320, 390)
+sizeLimit.MaxSize = Vector2.new(1100, 900)
+sizeLimit.Parent = main
+
+local outerStroke = Instance.new("UIStroke")
+outerStroke.Color = WHITE
+outerStroke.Thickness = 2
+outerStroke.Parent = main
+
+local outerCorner = Instance.new("UICorner")
+outerCorner.CornerRadius = UDim.new(0, 9)
+outerCorner.Parent = main
+
+-- TOP BAR
+local topBar = Instance.new("Frame")
+topBar.Name = "TopBar"
+topBar.Size = UDim2.new(1, 0, 0.095, 0)
+topBar.BackgroundColor3 = BLACK
+topBar.BorderSizePixel = 0
+topBar.Parent = main
+
+local title = Instance.new("TextLabel")
+title.BackgroundTransparency = 1
+title.Position = UDim2.new(0.02, 0, 0, 0)
+title.Size = UDim2.new(0.55, 0, 1, 0)
+title.Font = Enum.Font.Code
+title.Text = "Gatekeeped"
+title.TextColor3 = WHITE
+title.TextScaled = true
+title.TextXAlignment = Enum.TextXAlignment.Left
+title.Parent = topBar
+
+local refresh = Instance.new("TextButton")
+refresh.Name = "Refresh"
+refresh.AnchorPoint = Vector2.new(0.5, 0.5)
+refresh.Position = UDim2.new(0.5, 0, 0.5, 0)
+refresh.Size = UDim2.fromOffset(58, 58)
+refresh.BackgroundColor3 = BLACK
+refresh.Text = "⟳"
+refresh.TextColor3 = WHITE
+refresh.TextSize = 48
+refresh.Font = Enum.Font.GothamBold
+refresh.Parent = topBar
+
+local refreshCorner = Instance.new("UICorner")
+refreshCorner.CornerRadius = UDim.new(1, 0)
+refreshCorner.Parent = refresh
+
+local refreshStroke = Instance.new("UIStroke")
+refreshStroke.Color = WHITE
+refreshStroke.Thickness = 2
+refreshStroke.Parent = refresh
+
+local close = Instance.new("TextButton")
+close.Name = "Close"
+close.AnchorPoint = Vector2.new(1, 0)
+close.Position = UDim2.new(1, 0, 0, 0)
+close.Size = UDim2.new(0, 62, 1, 0)
+close.BackgroundColor3 = BLACK
+close.Text = "X"
+close.TextColor3 = WHITE
+close.TextSize = 35
+close.Font = Enum.Font.Gotham
+close.Parent = topBar
+
+local closeStroke = Instance.new("UIStroke")
+closeStroke.Color = WHITE
+closeStroke.Thickness = 1.5
+closeStroke.Parent = close
+
+-- SEPARATOR
+local separator = Instance.new("Frame")
+separator.Position = UDim2.new(0, 0, 0.095, 0)
+separator.Size = UDim2.new(1, 0, 0, 2)
+separator.BackgroundColor3 = WHITE
+separator.BorderSizePixel = 0
+separator.Parent = main
+
+-- SEARCH BAR
+local searchFrame = Instance.new("Frame")
+searchFrame.Position = UDim2.new(0.015, 0, 0.115, 0)
+searchFrame.Size = UDim2.new(0.97, 0, 0.075, 0)
+searchFrame.BackgroundColor3 = BLACK
+searchFrame.BorderSizePixel = 0
+searchFrame.Parent = main
+
+local searchCorner = Instance.new("UICorner")
+searchCorner.CornerRadius = UDim.new(0, 9)
+searchCorner.Parent = searchFrame
+
+local searchStroke = Instance.new("UIStroke")
+searchStroke.Color = WHITE
+searchStroke.Thickness = 1.5
+searchStroke.Parent = searchFrame
+
+local searchIcon = Instance.new("TextLabel")
+searchIcon.BackgroundTransparency = 1
+searchIcon.Position = UDim2.new(0.015, 0, 0, 0)
+searchIcon.Size = UDim2.new(0, 42, 1, 0)
+searchIcon.Text = "⌕"
+searchIcon.TextColor3 = WHITE
+searchIcon.TextSize = 35
+searchIcon.Font = Enum.Font.Gotham
+searchIcon.Parent = searchFrame
+
+local searchBox = Instance.new("TextBox")
+searchBox.BackgroundTransparency = 1
+searchBox.Position = UDim2.new(0.07, 0, 0, 0)
+searchBox.Size = UDim2.new(0.91, 0, 1, 0)
+searchBox.PlaceholderText = "Search..."
+searchBox.PlaceholderColor3 = Color3.fromRGB(155, 155, 155)
+searchBox.Text = ""
+searchBox.TextColor3 = WHITE
+searchBox.TextSize = 21
+searchBox.Font = Enum.Font.Code
+searchBox.TextXAlignment = Enum.TextXAlignment.Left
+searchBox.ClearTextOnFocus = false
+searchBox.Parent = searchFrame
+
+-- SECTION CREATION
+local function createSection(name, yPosition, height)
+	local section = Instance.new("Frame")
+	section.Name = name
+	section.Position = UDim2.new(0.015, 0, yPosition, 0)
+	section.Size = UDim2.new(0.97, 0, height, 0)
+	section.BackgroundColor3 = BLACK
+	section.BorderSizePixel = 0
+	section.Parent = main
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 9)
+	corner.Parent = section
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = WHITE
+	stroke.Thickness = 1.5
+	stroke.Parent = section
+
+	local heading = Instance.new("TextLabel")
+	heading.BackgroundTransparency = 1
+	heading.Position = UDim2.new(0.015, 0, 0, 0)
+	heading.Size = UDim2.new(0.7, 0, 0.19, 0)
+	heading.Text = name
+	heading.TextColor3 = WHITE
+	heading.TextSize = 25
+	heading.Font = Enum.Font.Code
+	heading.TextXAlignment = Enum.TextXAlignment.Left
+	heading.Parent = section
+
+	local collapse = Instance.new("TextButton")
+	collapse.BackgroundTransparency = 1
+	collapse.AnchorPoint = Vector2.new(1, 0)
+	collapse.Position = UDim2.new(0.98, 0, 0, 0)
+	collapse.Size = UDim2.new(0, 40, 0.19, 0)
+	collapse.Text = "⌃"
+	collapse.TextColor3 = WHITE
+	collapse.TextSize = 31
+	collapse.Font = Enum.Font.Gotham
+	collapse.Parent = section
+
+	return section, collapse
+end
+
+local mainSection, mainCollapse = createSection("Main", 0.21, 0.355)
+local teleportSection, teleportCollapse = createSection("Teleports", 0.585, 0.355)
+
+-- BUTTON CREATION
+local allButtons = {}
+
+local function createButton(parent, name, position, size, isToggle)
+	local button = Instance.new("TextButton")
+	button.Name = name
+	button.Position = position
+	button.Size = size
+	button.BackgroundColor3 = BLACK
+	button.BorderSizePixel = 0
+	button.Text = name
+	button.TextColor3 = WHITE
+	button.TextSize = 22
+	button.TextScaled = true
+	button.Font = Enum.Font.Code
+	button.AutoButtonColor = false
+	button.Parent = parent
+
+	local padding = Instance.new("UIPadding")
+	padding.PaddingLeft = UDim.new(0, 5)
+	padding.PaddingRight = UDim.new(0, 5)
+	padding.Parent = button
+
+	local corner = Instance.new("UICorner")
+	corner.CornerRadius = UDim.new(0, 7)
+	corner.Parent = button
+
+	local stroke = Instance.new("UIStroke")
+	stroke.Color = WHITE
+	stroke.Thickness = 1.5
+	stroke.Parent = button
+
+	allButtons[#allButtons + 1] = {
+		button = button,
+		name = name
+	}
+
+	if isToggle then
+		button:SetAttribute("Enabled", false)
+
+		button.Activated:Connect(function()
+			local enabled = not button:GetAttribute("Enabled")
+			button:SetAttribute("Enabled", enabled)
+
+			if enabled then
+				button.BackgroundColor3 = DARK_GREEN
+				stroke.Color = GREEN
+				stroke.Thickness = 2
+			else
+				button.BackgroundColor3 = BLACK
+				stroke.Color = WHITE
+				stroke.Thickness = 1.5
+			end
+		end)
+	end
+
+	return button
+end
+
+-- MAIN BUTTONS: TWO COLUMNS
+local leftX = UDim2.new(0.012, 0, 0.24, 0)
+local rightX = UDim2.new(0.512, 0, 0.24, 0)
+local buttonWidth = UDim2.new(0.476, 0, 0.20, 0)
+
+local noclipButton = createButton(
+	mainSection, "Noclip",
+	leftX, buttonWidth, true
+)
+
+local speedButton = createButton(
+	mainSection, "Speed 67",
+	rightX, buttonWidth, true
+)
+
+local flyButton = createButton(
+	mainSection, "Fly",
+	UDim2.new(0.012, 0, 0.49, 0), buttonWidth, true
+)
+
+local jumpButton = createButton(
+	mainSection, "InfJump",
+	UDim2.new(0.512, 0, 0.49, 0), buttonWidth, true
+)
+
+local espButton = createButton(
+	mainSection, "ESP Players",
+	UDim2.new(0.012, 0, 0.74, 0),
+	UDim2.new(0.976, 0, 0.20, 0), true
+)
+
+-- TELEPORT BUTTONS: TWO COLUMNS
+local teleportNames = {
+	"Police Room",
+	"Return Home",
+	"Buzz Gate",
+	"Train",
+	"Shop",
+	"Spawn"
+}
+
+local teleportButtons = {}
+
+for index, name in ipairs(teleportNames) do
+	local row = math.floor((index - 1) / 2)
+	local column = (index - 1) % 2
+
+	local x = column == 0 and 0.012 or 0.512
+	local y = 0.24 + row * 0.25
+
+	local button = createButton(
+		teleportSection,
+		name,
+		UDim2.new(x, 0, y, 0),
+		UDim2.new(0.476, 0, 0.20, 0),
+		false
+	)
+
+	teleportButtons[name] = button
+end
+
+-- FOOTER
+local footer = Instance.new("TextLabel")
+footer.BackgroundTransparency = 1
+footer.Position = UDim2.new(0.012, 0, 0.945, 0)
+footer.Size = UDim2.new(0.7, 0, 0.045, 0)
+footer.Text = "made by: mrtestingman23"
+footer.TextColor3 = WHITE
+footer.TextSize = 17
+footer.Font = Enum.Font.Code
+footer.TextXAlignment = Enum.TextXAlignment.Left
+footer.Parent = main
+
+-- REOPEN BUTTON
+local reopen = Instance.new("TextButton")
+reopen.Name = "Reopen"
+reopen.AnchorPoint = Vector2.new(0.5, 0)
+reopen.Position = UDim2.new(0.5, 0, 0, 8)
+reopen.Size = UDim2.fromOffset(58, 58)
+reopen.BackgroundColor3 = BLACK
+reopen.Text = "⟳"
+reopen.TextColor3 = WHITE
+reopen.TextSize = 48
+reopen.Font = Enum.Font.GothamBold
+reopen.Visible = false
+reopen.Parent = gui
+
+local reopenCorner = Instance.new("UICorner")
+reopenCorner.CornerRadius = UDim.new(1, 0)
+reopenCorner.Parent = reopen
+
+local reopenStroke = Instance.new("UIStroke")
+reopenStroke.Color = WHITE
+reopenStroke.Thickness = 2
+reopenStroke.Parent = reopen
+
+close.Activated:Connect(function()
+	main.Visible = false
+	reopen.Visible = true
+end)
+
+reopen.Activated:Connect(function()
+	main.Visible = true
+	reopen.Visible = false
+end)
+
+refresh.Activated:Connect(function()
+	main.Visible = true
+	reopen.Visible = false
+end)
+
+-- SECTION COLLAPSE
+local mainExpanded = true
+mainCollapse.Activated:Connect(function()
+	mainExpanded = not mainExpanded
+	for _, button in ipairs({
+		noclipButton, speedButton, flyButton, jumpButton, espButton
+	}) do
+		button.Visible = mainExpanded
+	end
+	mainCollapse.Text = mainExpanded and "⌃" or "⌄"
+end)
+
+local teleportsExpanded = true
+teleportCollapse.Activated:Connect(function()
+	teleportsExpanded = not teleportsExpanded
+	for _, button in pairs(teleportButtons) do
+		button.Visible = teleportsExpanded
+	end
+	teleportCollapse.Text = teleportsExpanded and "⌃" or "⌄"
+end)
+
+-- SEARCH
+searchBox:GetPropertyChangedSignal("Text"):Connect(function()
+	local query = string.lower(searchBox.Text)
+
+	for _, item in ipairs(allButtons) do
+		item.button.Visible = string.find(
+			string.lower(item.name), query, 1, true
+		) ~= nil
+	end
+end)
+
+-- DRAG WINDOW
+local dragging = false
+local dragStart
+local startPosition
+
+topBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+
+		dragging = true
+		dragStart = input.Position
+		startPosition = main.Position
+	end
+end)
+
+UserInputService.InputChanged:Connect(function(input)
+	if dragging and (
+		input.UserInputType == Enum.UserInputType.MouseMovement
+		or input.UserInputType == Enum.UserInputType.Touch
+	) then
+		local delta = input.Position - dragStart
+		main.Position = UDim2.new(
+			startPosition.X.Scale,
+			startPosition.X.Offset + delta.X,
+			startPosition.Y.Scale,
+			startPosition.Y.Offset + delta.Y
+		)
+	end
+end)
+
+UserInputService.InputEnded:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1
+		or input.UserInputType == Enum.UserInputType.Touch then
+		dragging = false
+	end
+end)
+
+-- CHARACTER HELPERS
+local function getCharacter()
+	return player.Character
+end
+
+local function getHumanoid()
+	local character = getCharacter()
+	return character and character:FindFirstChildOfClass("Humanoid")
+end
+
+local function getRoot()
+	local character = getCharacter()
+	return character and character:FindFirstChild("HumanoidRootPart")
+end
+
+-- NOCLIP
+local noclipOriginal = {}
+local noclipConnection
+
+local function setNoclip(enabled)
+	if noclipConnection then
+		noclipConnection:Disconnect()
+		noclipConnection = nil
+	end
+
+	if not enabled then
+		for part, original in pairs(noclipOriginal) do
+			if part and part.Parent then
+				part.CanCollide = original
+			end
+		end
+		table.clear(noclipOriginal)
+		return
+	end
+
+	noclipConnection = RunService.Stepped:Connect(function()
+		local character = getCharacter()
+		if not character then return end
+
+		for _, object in ipairs(character:GetDescendants()) do
+			if object:IsA("BasePart") then
+				if noclipOriginal[object] == nil then
+					noclipOriginal[object] = object.CanCollide
+				end
+				object.CanCollide = false
+			end
+		end
+	end)
+end
+
+noclipButton.Activated:Connect(function()
+	setNoclip(noclipButton:GetAttribute("Enabled"))
+end)
+
+-- SPEED 67
+local oldSpeed = 16
+
+speedButton.Activated:Connect(function()
+	local humanoid = getHumanoid()
+	if not humanoid then return end
+
+	if speedButton:GetAttribute("Enabled") then
+		oldSpeed = humanoid.WalkSpeed
+		humanoid.WalkSpeed = 67
+	else
+		humanoid.WalkSpeed = oldSpeed
+	end
+end)
+
+-- INFINITE JUMP
+local jumpConnection
+
+jumpButton.Activated:Connect(function()
+	if jumpButton:GetAttribute("Enabled") then
+		jumpConnection = UserInputService.JumpRequest:Connect(function()
+			local humanoid = getHumanoid()
+			if humanoid then
+				humanoid:ChangeState(Enum.HumanoidStateType.Jumping)
+			end
+		end)
+	else
+		if jumpConnection then
+			jumpConnection:Disconnect()
+			jumpConnection = nil
+		end
+	end
+end)
+
+-- FLY
+local flyConnection
+local bodyVelocity
+local bodyGyro
+
+local function stopFly()
+	if flyConnection then
+		flyConnection:Disconnect()
+		flyConnection = nil
+	end
+
+	if bodyVelocity then
+		bodyVelocity:Destroy()
+		bodyVelocity = nil
+	end
+
+	if bodyGyro then
+		bodyGyro:Destroy()
+		bodyGyro = nil
+	end
+end
+
+local function startFly()
+	stopFly()
+
+	local root = getRoot()
+	local humanoid = getHumanoid()
+	if not root or not humanoid then return end
+
+	bodyVelocity = Instance.new("BodyVelocity")
+	bodyVelocity.MaxForce = Vector3.new(100000, 100000, 100000)
+	bodyVelocity.Velocity = Vector3.zero
+	bodyVelocity.Parent = root
+
+	bodyGyro = Instance.new("BodyGyro")
+	bodyGyro.MaxTorque = Vector3.new(100000, 100000, 100000)
+	bodyGyro.P = 10000
+	bodyGyro.CFrame = root.CFrame
+	bodyGyro.Parent = root
+
+	flyConnection = RunService.RenderStepped:Connect(function()
+		if not root.Parent then
+			stopFly()
+			return
+		end
+
+		local camera = Workspace.CurrentCamera
+		if not camera then return end
+
+		local direction = Vector3.zero
+
+		if UserInputService:IsKeyDown(Enum.KeyCode.W) then
+			direction += camera.CFrame.LookVector
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.S) then
+			direction -= camera.CFrame.LookVector
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.A) then
+			direction -= camera.CFrame.RightVector
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.D) then
+			direction += camera.CFrame.RightVector
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.Space) then
+			direction += Vector3.new(0, 1, 0)
+		end
+		if UserInputService:IsKeyDown(Enum.KeyCode.LeftControl) then
+			direction -= Vector3.new(0, 1, 0)
+		end
+
+		bodyVelocity.Velocity = direction.Magnitude > 0
+			and direction.Unit * 55 or Vector3.zero
+
+		bodyGyro.CFrame = camera.CFrame
+	end)
+end
+
+flyButton.Activated:Connect(function()
+	if flyButton:GetAttribute("Enabled") then
+		startFly()
+	else
+		stopFly()
+	end
+end)
+
+-- ESP PLAYERS
+local playerHighlights = {}
+local espConnection
+
+local function clearPlayerESP()
+	if espConnection then
+		espConnection:Disconnect()
+		espConnection = nil
+	end
+
+	for target, highlight in pairs(playerHighlights) do
+		if highlight then
+			highlight:Destroy()
+		end
+		playerHighlights[target] = nil
+	end
+end
+
+local function updatePlayerESP()
+	for _, targetPlayer in ipairs(Players:GetPlayers()) do
+		if targetPlayer ~= player then
+			local character = targetPlayer.Character
+
+			if character and not playerHighlights[targetPlayer] then
+				local highlight = Instance.new("Highlight")
+				highlight.Name = "GatekeepedPlayerESP"
+				highlight.Adornee = character
+				highlight.FillColor = Color3.fromRGB(255, 255, 255)
+				highlight.OutlineColor = Color3.fromRGB(255, 255, 255)
+				highlight.FillTransparency = 0.75
+				highlight.DepthMode = Enum.HighlightDepthMode.AlwaysOnTop
+				highlight.Parent = Workspace
+
+				playerHighlights[targetPlayer] = highlight
+			elseif character and playerHighlights[targetPlayer] then
+				playerHighlights[targetPlayer].Adornee = character
+			elseif not character and playerHighlights[targetPlayer] then
+				playerHighlights[targetPlayer]:Destroy()
+				playerHighlights[targetPlayer] = nil
+			end
+		end
+	end
+
+	for targetPlayer, highlight in pairs(playerHighlights) do
+		if targetPlayer.Parent ~= Players then
+			highlight:Destroy()
+			playerHighlights[targetPlayer] = nil
+		end
+	end
+end
+
+espButton.Activated:Connect(function()
+	if espButton:GetAttribute("Enabled") then
+		updatePlayerESP()
+		espConnection = RunService.Heartbeat:Connect(updatePlayerESP)
+	else
+		clearPlayerESP()
+	end
+end)
+
+-- TELEPORTS
+local function teleportTo(position)
+	local character = getCharacter()
+	if not character then return end
+
+	local root = character:FindFirstChild("HumanoidRootPart")
+	if not root then return end
+
+	character:PivotTo(CFrame.new(position))
+end
+
+for name, button in pairs(teleportButtons) do
+	button.Activated:Connect(function()
+		if locations[name] then
+			teleportTo(locations[name])
+		elseif name == "Spawn" then
+			local spawnLocation = Workspace:FindFirstChildWhichIsA(
+				"SpawnLocation", true
+			)
+
+			if spawnLocation then
+				teleportTo(spawnLocation.Position + Vector3.new(0, 4, 0))
+			else
+				warn("Gatekeeped: No SpawnLocation found in Workspace.")
+			end
+		end
+	end)
+end)
+
+-- RESET MOVEMENT EFFECTS WHEN CHARACTER RESPAWNS
+player.CharacterAdded:Connect(function()
+	task.wait(0.5)
+
+	if noclipButton:GetAttribute("Enabled") then
+		setNoclip(true)
+	end
+
+	if speedButton:GetAttribute("Enabled") then
+		local humanoid = getHumanoid()
+		if humanoid then
+			humanoid.WalkSpeed = 67
+		end
+	end
+
+	if flyButton:GetAttribute("Enabled") then
+		startFly()
+	end
+end)
+
+print("Gatekeeped loaded successfully!")
